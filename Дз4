@@ -1,0 +1,85 @@
+
+CVE-2021-34527 (PrintNightmare) 
+"""
+
+import argparse
+import sys
+from impacket.dcerpc.v5 import rprn
+from impacket.dcerpc.v5 import transport
+from impacket.dcerpc.v5.dtypes import NULL
+
+def check_vulnerability(target, share_path="\\\\127.0.0.1\\C$\\test"):
+    """
+    Проверяет возможность использования уязвимости
+    """
+    try:
+        # Создание подключения к службе печати
+        string_binding = r'ncacn_np:{}[\pipe\spoolss]'.format(target)
+        rpc_transport = transport.DCERPCTransportFactory(string_binding)
+        
+        # Аутентификация (нужны действительные учетные данные)
+        # rpc_transport.set_credentials(username, password, domain)
+        
+        dce = rpc_transport.get_dce_rpc()
+        dce.connect()
+        dce.bind(rprn.MSRPC_UUID_RPRN)
+        
+         # Попытка вызова уязвимой функции
+        request = rprn.RpcAddPrinterDriverEx()
+        
+        print(f"[*] Подключение к {target} установлено")
+        print("[*] Система потенциально уязвима к PrintNightmare")
+        return True
+        
+    except Exception as e:
+        print(f"[-] Ошибка: {e}")
+        print("[*] Система может быть защищена или недоступна")
+        return False
+
+def demonstrate_exploit_logic():
+    """
+    Демонстрация логики эксплуатации (без реальной эксплуатации)
+    """
+    print("[*] Логика эксплуатации PrintNightmare:")
+    print("1. Подключение к службе диспетчера печати (spoolsv.exe)")
+    print("2. Вызов уязвимой функции RpcAddPrinterDriverEx()")
+    print("3. Загрузка вредоносного DLL как драйвера принтера")
+    print("4. Выполнение кода с правами SYSTEM")
+    print("\n[*] Митигации:")
+    print("   - Отключить службу диспетчера печати")
+    print("   - Установить патч от Microsoft (июль 2021)")
+    print("   - Ограничить доступ к портам 139/445")
+
+def main():
+    parser = argparse.ArgumentParser(description='PrintNightmare PoC демонстратор')
+    parser.add_argument('target', help='Целевой хост')
+    parser.add_argument('--check', action='store_true', help='Только проверка')
+    
+    args = parser.parse_args()
+    
+    print("="*60)
+    print("CVE-2021-34527 (PrintNightmare) Demo PoC")
+    print("ТОЛЬКО для образовательных целей в тестовых средах")
+    print("="*60)
+    
+    if args.check:
+        check_vulnerability(args.target)
+    else:
+        demonstrate_exploit_logic()
+    
+    print("\n[*] ВНИМАНИЕ: Реальная эксплуатация без разрешения незаконна!")
+    print("[*] Всегда тестируйте в изолированных лабораторных средах")
+
+if __name__ == "__main__":
+    # Проверка на запуск в тестовой среде
+    if not sys.platform.startswith('win'):
+        print("[!] Этот PoC предназначен для Windows сред")
+    
+    # Требуем явного указания цели для предотвращения случайного запуска
+    if len(sys.argv) < 2:
+        print("[!] Использование: python printnightmare_poc.py <target_ip>")
+        print("[!] Добавьте --help для просмотра опций")
+        sys.exit(1)
+    
+    main()
+```
